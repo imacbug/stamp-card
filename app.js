@@ -1,6 +1,13 @@
 (function () {
     'use strict';
   
+    // ─── URL에 ?reset=1 붙이면 데이터 초기화 ───
+    if (location.search.indexOf('reset=1') > -1) {
+      localStorage.removeItem('stampData');
+      location.href = location.pathname;
+      return;
+    }
+  
     // ─── 설정 ───
     var STAMP_COUNT = { back: 12, face: 10 };
     var STAMP_ROWS = { back: [5, 5, 2], face: [5, 5] };
@@ -22,9 +29,8 @@
     // ─── 초기 데이터 세팅 (최초 1회만) ───
     function initDefaultData() {
       var data = loadData();
-      if (data.cards.length > 0) return; // 이미 데이터 있으면 스킵
+      if (data.cards.length > 0) return;
   
-      // 얼굴 1회차 생성, 1번 스탬프만 2/20 체크
       var faceStamps = [];
       for (var i = 0; i < 10; i++) {
         if (i === 0) {
@@ -56,13 +62,29 @@
     var cardArea = document.getElementById('cardArea');
     var manageList = document.getElementById('manageList');
     var createBtn = document.getElementById('createBtn');
+  
+    // 기본 모달
     var modal = document.getElementById('modal');
     var modalMsg = document.getElementById('modalMsg');
     var modalCancel = document.getElementById('modalCancel');
     var modalConfirm = document.getElementById('modalConfirm');
   
+    // 스탬프 편집 모달
+    var stampModal = document.getElementById('stampModal');
+    var stampModalMsg = document.getElementById('stampModalMsg');
+    var stampDatePicker = document.getElementById('stampDatePicker');
+    var stampDateInput = document.getElementById('stampDateInput');
+    var stampModalDelete = document.getElementById('stampModalDelete');
+    var stampModalEdit = document.getElementById('stampModalEdit');
+    var stampModalCancel = document.getElementById('stampModalCancel');
+  
     var currentCat = 'back';
     var modalCallback = null;
+  
+    // 스탬프 편집 상태
+    var editingCardId = null;
+    var editingStampIdx = null;
+    var isDatePickerMode = false;
   
     // ─── 탭 ───
     function initTabs(container, onChange) {
@@ -104,6 +126,13 @@
     function fmtDateFull(iso) {
       var d = new Date(iso);
       return d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate();
+    }
+  
+    function toDateInputValue(iso) {
+      var d = new Date(iso);
+      var month = ('0' + (d.getMonth() + 1)).slice(-2);
+      var day = ('0' + d.getDate()).slice(-2);
+      return d.getFullYear() + '-' + month + '-' + day;
     }
   
     // ─── 카드 렌더링 ───
@@ -171,19 +200,10 @@
       var stamp = card.stamps[idx];
   
       if (stamp.checked) {
-        // 이미 체크된 경우 → 삭제 확인 모달
-        showModal('체크를 삭제하시겠습니까?', function () {
-          var freshData = loadData();
-          var freshCard = freshData.cards.find(function (c) { return c.id === cardId; });
-          if (freshCard) {
-            freshCard.stamps[idx].checked = false;
-            freshCard.stamps[idx].date = null;
-            saveData(freshData);
-            renderCard();
-          }
-        });
+        // 이미 체크된 경우 → 스탬프 편집 모달
+        showStampModal(cardId, idx, stamp.date);
       } else {
-        // 체크
+        // 새로 체크
         stamp.checked = true;
         stamp.date = new Date().toISOString();
         saveData(data);
@@ -209,6 +229,76 @@
           }, 400);
         }
       }
+    }
+  
+    // ─── 스탬프 편집 모달 ───
+    function showStampModal(cardId, idx, currentDate) {
+      editingCardId = cardId;
+      editingStampIdx = idx;
+      isDatePickerMode = false;
+  
+      stampModalMsg.textContent = fmtDate(currentDate) + ' 체크를 수정하시겠습니까?';
+      stampDatePicker.classList.add('hidden');
+      stampDateInput.value = toDateInputValue(currentDate);
+      stampModalEdit.textContent = '수정';
+  
+      stampModal.classList.remove('hidden');
+    }
+  
+    // 삭제 버튼
+    stampModalDelete.addEventListener('click', function () {
+      var data = loadData();
+      var card = data.cards.find(function (c) { return c.id === editingCardId; });
+      if (card) {
+        card.stamps[editingStampIdx].checked = false;
+        card.stamps[editingStampIdx].date = null;
+        saveData(data);
+        renderCard();
+      }
+      closeStampModal();
+    });
+  
+    // 수정 버튼
+    stampModalEdit.addEventListener('click', function () {
+      if (!isDatePickerMode) {
+        // 첫 클릭: 날짜 선택기 표시
+        isDatePickerMode = true;
+        stampDatePicker.classList.remove('hidden');
+        stampModalEdit.textContent = '저장';
+        stampModalMsg.textContent = '날짜를 선택해주세요';
+      } else {
+        // 두번째 클릭: 날짜 저장
+        var newDate = stampDateInput.value;
+        if (!newDate) return;
+  
+        var data = loadData();
+        var card = data.cards.find(function (c) { return c.id === editingCardId; });
+        if (card) {
+          card.stamps[editingStampIdx].date = new Date(newDate + 'T00:00:00').toISOString();
+          saveData(data);
+          renderCard();
+        }
+        closeStampModal();
+      }
+    });
+  
+    // 취소 버튼
+    stampModalCancel.addEventListener('click', function () {
+      closeStampModal();
+    });
+  
+    // 배경 클릭으로 닫기
+    stampModal.addEventListener('click', function (e) {
+      if (e.target === stampModal) {
+        closeStampModal();
+      }
+    });
+  
+    function closeStampModal() {
+      stampModal.classList.add('hidden');
+      editingCardId = null;
+      editingStampIdx = null;
+      isDatePickerMode = false;
     }
   
     // ─── 카드 생성 ───
@@ -306,7 +396,7 @@
       });
     }
   
-    // ─── 모달 ───
+    // ─── 기본 모달 ───
     function showModal(msg, onConfirm) {
       modalMsg.textContent = msg;
       modal.classList.remove('hidden');

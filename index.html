@@ -29,18 +29,33 @@
       <button id="createBtn" class="fab">+ 새 카드 생성</button>
     </main>
 
-    <!-- 관리 뷰 (탭 없음, 통합 리스트) -->
+    <!-- 관리 뷰 -->
     <main id="manageView" class="view">
       <div id="manageList"></div>
     </main>
 
-    <!-- 모달 -->
+    <!-- 기본 모달 (확인/취소) -->
     <div id="modal" class="modal hidden">
       <div class="modal-content">
         <p id="modalMsg"></p>
         <div class="modal-actions">
           <button id="modalCancel" class="modal-btn cancel">취소</button>
           <button id="modalConfirm" class="modal-btn confirm">확인</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 스탬프 편집 모달 (삭제/수정/취소) -->
+    <div id="stampModal" class="modal hidden">
+      <div class="modal-content">
+        <p id="stampModalMsg"></p>
+        <div id="stampDatePicker" class="date-picker hidden">
+          <input type="date" id="stampDateInput" class="date-input">
+        </div>
+        <div id="stampModalActions" class="modal-actions triple">
+          <button id="stampModalDelete" class="modal-btn danger">삭제</button>
+          <button id="stampModalEdit" class="modal-btn confirm">수정</button>
+          <button id="stampModalCancel" class="modal-btn cancel">취소</button>
         </div>
       </div>
     </div>
