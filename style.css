@@ -187,8 +187,8 @@ body {
     display: grid;
     grid-template-columns: repeat(5, 48px);
     gap: 8px;
-    justify-content: start;
-    padding-left: 8px;
+    width: fit-content;
+    margin: 0 auto;
 }
 
 /* ── 개별 스탬프 ── */
