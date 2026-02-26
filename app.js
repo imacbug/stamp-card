@@ -1,24 +1,52 @@
 (function () {
     'use strict';
-
+  
     // ─── 설정 ───
     var STAMP_COUNT = { back: 12, face: 10 };
     var STAMP_ROWS = { back: [5, 5, 2], face: [5, 5] };
     var CAT_LABEL = { back: '등', face: '얼굴' };
-
+  
     // ─── 데이터 ───
     function loadData() {
-        try {
-            return JSON.parse(localStorage.getItem('stampData')) || { cards: [] };
-        } catch (e) {
-            return { cards: [] };
-        }
+      try {
+        return JSON.parse(localStorage.getItem('stampData')) || { cards: [] };
+      } catch (e) {
+        return { cards: [] };
+      }
     }
-
+  
     function saveData(data) {
-        localStorage.setItem('stampData', JSON.stringify(data));
+      localStorage.setItem('stampData', JSON.stringify(data));
     }
-
+  
+    // ─── 초기 데이터 세팅 (최초 1회만) ───
+    function initDefaultData() {
+      var data = loadData();
+      if (data.cards.length > 0) return; // 이미 데이터 있으면 스킵
+  
+      // 얼굴 1회차 생성, 1번 스탬프만 2/20 체크
+      var faceStamps = [];
+      for (var i = 0; i < 10; i++) {
+        if (i === 0) {
+          faceStamps.push({ checked: true, date: '2025-02-20T00:00:00.000Z' });
+        } else {
+          faceStamps.push({ checked: false, date: null });
+        }
+      }
+  
+      data.cards.push({
+        id: 'init_face_1',
+        category: 'face',
+        seq: 1,
+        stamps: faceStamps,
+        completed: false,
+        createdAt: '2025-02-20T00:00:00.000Z',
+        completedAt: null
+      });
+  
+      saveData(data);
+    }
+  
     // ─── DOM ───
     var backBtn = document.getElementById('backBtn');
     var headerTitle = document.getElementById('headerTitle');
@@ -32,295 +60,306 @@
     var modalMsg = document.getElementById('modalMsg');
     var modalCancel = document.getElementById('modalCancel');
     var modalConfirm = document.getElementById('modalConfirm');
-
+  
     var currentCat = 'back';
     var modalCallback = null;
-
+  
     // ─── 탭 ───
     function initTabs(container, onChange) {
-        var tabs = container.querySelectorAll('.tab');
-        tabs.forEach(function (tab) {
-            tab.addEventListener('click', function () {
-                tabs.forEach(function (t) { t.classList.remove('active'); });
-                tab.classList.add('active');
-                onChange(tab.dataset.cat);
-            });
+      var tabs = container.querySelectorAll('.tab');
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          tabs.forEach(function (t) { t.classList.remove('active'); });
+          tab.classList.add('active');
+          onChange(tab.dataset.cat);
         });
+      });
     }
-
+  
     // ─── 뷰 전환 ───
     function showView(view) {
-        mainView.classList.toggle('active', view === 'main');
-        manageView.classList.toggle('active', view === 'manage');
-        backBtn.classList.toggle('hidden', view === 'main');
-        manageBtn.classList.toggle('hidden', view === 'manage');
-        headerTitle.textContent = view === 'main' ? '스탬프 카드' : '관리';
-        createBtn.style.display = view === 'main' ? '' : 'none';
-        if (view === 'manage') renderManageList();
+      mainView.classList.toggle('active', view === 'main');
+      manageView.classList.toggle('active', view === 'manage');
+      backBtn.classList.toggle('hidden', view === 'main');
+      manageBtn.classList.toggle('hidden', view === 'manage');
+      headerTitle.textContent = view === 'main' ? '스탬프 카드' : '관리';
+      createBtn.style.display = view === 'main' ? '' : 'none';
+      if (view === 'manage') renderManageList();
     }
-
+  
     // ─── 활성 카드 ───
     function getActiveCard(cat) {
-        var data = loadData();
-        return data.cards.find(function (c) {
-            return c.category === cat && !c.completed;
-        });
+      var data = loadData();
+      return data.cards.find(function (c) {
+        return c.category === cat && !c.completed;
+      });
     }
-
+  
     // ─── 날짜 포맷 ───
     function fmtDate(iso) {
-        var d = new Date(iso);
-        return (d.getMonth() + 1) + '/' + d.getDate();
+      var d = new Date(iso);
+      return (d.getMonth() + 1) + '/' + d.getDate();
     }
-
+  
     function fmtDateFull(iso) {
-        var d = new Date(iso);
-        return d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate();
+      var d = new Date(iso);
+      return d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate();
     }
-
+  
     // ─── 카드 렌더링 ───
     function renderCard() {
-        var card = getActiveCard(currentCat);
-
-        if (!card) {
-            cardArea.innerHTML =
-                '<div class="empty-state">' +
-                '<div class="icon">' + (currentCat === 'back' ? '🧴' : '🪞') + '</div>' +
-                '<p>' + CAT_LABEL[currentCat] + ' 카드가 없습니다.<br>아래 버튼으로 새 카드를 생성해주세요.</p>' +
-                '</div>';
-            return;
-        }
-
-        var total = STAMP_COUNT[currentCat];
-        var rows = STAMP_ROWS[currentCat];
-        var checked = card.stamps.filter(function (s) { return s.checked; }).length;
-        var pct = Math.round((checked / total) * 100);
-
-        var stampIdx = 0;
-        var rowsHTML = '';
-
-        rows.forEach(function (count) {
-            var stampsHTML = '';
-            for (var i = 0; i < count; i++) {
-                var s = card.stamps[stampIdx];
-                var checkedClass = s.checked ? 'checked' : '';
-                var dateStr = s.checked ? fmtDate(s.date) : '';
-                stampsHTML +=
-                    '<div class="stamp ' + checkedClass + '" data-idx="' + stampIdx + '">' +
-                    '<span class="stamp-num">' + (stampIdx + 1) + '</span>' +
-                    '<span class="stamp-date">' + dateStr + '</span>' +
-                    '</div>';
-                stampIdx++;
-            }
-            rowsHTML += '<div class="stamp-row">' + stampsHTML + '</div>';
-        });
-
+      var card = getActiveCard(currentCat);
+  
+      if (!card) {
         cardArea.innerHTML =
-            '<div class="stamp-card" data-cat="' + currentCat + '" data-id="' + card.id + '">' +
-            '<div class="stamp-card-header">' +
+          '<div class="empty-state">' +
+            '<div class="icon">' + (currentCat === 'back' ? '🧴' : '🪞') + '</div>' +
+            '<p>' + CAT_LABEL[currentCat] + ' 카드가 없습니다.<br>아래 버튼으로 새 카드를 생성해주세요.</p>' +
+          '</div>';
+        return;
+      }
+  
+      var total = STAMP_COUNT[currentCat];
+      var rows = STAMP_ROWS[currentCat];
+      var checked = card.stamps.filter(function (s) { return s.checked; }).length;
+      var pct = Math.round((checked / total) * 100);
+  
+      var stampIdx = 0;
+      var rowsHTML = '';
+  
+      rows.forEach(function (count) {
+        var stampsHTML = '';
+        for (var i = 0; i < count; i++) {
+          var s = card.stamps[stampIdx];
+          var checkedClass = s.checked ? 'checked' : '';
+          var dateStr = s.checked ? fmtDate(s.date) : '';
+          stampsHTML +=
+            '<div class="stamp ' + checkedClass + '" data-idx="' + stampIdx + '">' +
+              '<span class="stamp-num">' + (stampIdx + 1) + '</span>' +
+              '<span class="stamp-date">' + dateStr + '</span>' +
+            '</div>';
+          stampIdx++;
+        }
+        rowsHTML += '<div class="stamp-row">' + stampsHTML + '</div>';
+      });
+  
+      cardArea.innerHTML =
+        '<div class="stamp-card" data-cat="' + currentCat + '" data-id="' + card.id + '">' +
+          '<div class="stamp-card-header">' +
             '<span class="stamp-card-title">' + CAT_LABEL[currentCat] + ' ' + card.seq + '회차</span>' +
             '<span class="stamp-card-count">' + checked + ' / ' + total + '</span>' +
-            '</div>' +
-            '<div class="stamp-card-progress">' +
+          '</div>' +
+          '<div class="stamp-card-progress">' +
             '<div class="stamp-card-progress-fill" style="width:' + pct + '%"></div>' +
-            '</div>' +
-            rowsHTML +
-            '</div>';
-
-        cardArea.querySelectorAll('.stamp').forEach(function (el) {
-            el.addEventListener('click', function () {
-                onStampClick(card.id, parseInt(el.dataset.idx));
-            });
+          '</div>' +
+          rowsHTML +
+        '</div>';
+  
+      cardArea.querySelectorAll('.stamp').forEach(function (el) {
+        el.addEventListener('click', function () {
+          onStampClick(card.id, parseInt(el.dataset.idx));
         });
+      });
     }
-
+  
     // ─── 스탬프 클릭 ───
     function onStampClick(cardId, idx) {
-        var data = loadData();
-        var card = data.cards.find(function (c) { return c.id === cardId; });
-        if (!card) return;
-
-        var stamp = card.stamps[idx];
-
-        if (stamp.checked) {
-            stamp.checked = false;
-            stamp.date = null;
-        } else {
-            stamp.checked = true;
-            stamp.date = new Date().toISOString();
-        }
-
+      var data = loadData();
+      var card = data.cards.find(function (c) { return c.id === cardId; });
+      if (!card) return;
+  
+      var stamp = card.stamps[idx];
+  
+      if (stamp.checked) {
+        // 이미 체크된 경우 → 삭제 확인 모달
+        showModal('체크를 삭제하시겠습니까?', function () {
+          var freshData = loadData();
+          var freshCard = freshData.cards.find(function (c) { return c.id === cardId; });
+          if (freshCard) {
+            freshCard.stamps[idx].checked = false;
+            freshCard.stamps[idx].date = null;
+            saveData(freshData);
+            renderCard();
+          }
+        });
+      } else {
+        // 체크
+        stamp.checked = true;
+        stamp.date = new Date().toISOString();
         saveData(data);
         renderCard();
-
+  
+        // 모두 체크 완료 확인
         var allChecked = card.stamps.every(function (s) { return s.checked; });
         if (allChecked) {
-            setTimeout(function () {
-                showModal(
-                    CAT_LABEL[card.category] + ' ' + card.seq + '회차 완료!\n새 ' + CAT_LABEL[card.category] + ' 카드를 생성하시겠습니까?',
-                    function () {
-                        var freshData = loadData();
-                        var freshCard = freshData.cards.find(function (c) { return c.id === cardId; });
-                        if (freshCard) {
-                            freshCard.completed = true;
-                            freshCard.completedAt = new Date().toISOString();
-                            saveData(freshData);
-                        }
-                        createCard(card.category);
-                    }
-                );
-            }, 400);
+          setTimeout(function () {
+            showModal(
+              CAT_LABEL[card.category] + ' ' + card.seq + '회차 완료!\n새 ' + CAT_LABEL[card.category] + ' 카드를 생성하시겠습니까?',
+              function () {
+                var freshData = loadData();
+                var freshCard = freshData.cards.find(function (c) { return c.id === cardId; });
+                if (freshCard) {
+                  freshCard.completed = true;
+                  freshCard.completedAt = new Date().toISOString();
+                  saveData(freshData);
+                }
+                createCard(card.category);
+              }
+            );
+          }, 400);
         }
+      }
     }
-
+  
     // ─── 카드 생성 ───
     function createCard(cat) {
-        var data = loadData();
-        var sameCards = data.cards.filter(function (c) { return c.category === cat; });
-        var seq = sameCards.length + 1;
-        var total = STAMP_COUNT[cat];
-        var stamps = [];
-
-        for (var i = 0; i < total; i++) {
-            stamps.push({ checked: false, date: null });
-        }
-
-        data.cards.push({
-            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-            category: cat,
-            seq: seq,
-            stamps: stamps,
-            completed: false,
-            createdAt: new Date().toISOString(),
-            completedAt: null
-        });
-
-        saveData(data);
-        currentCat = cat;
-
-        mainView.querySelectorAll('.tab').forEach(function (t) {
-            t.classList.toggle('active', t.dataset.cat === cat);
-        });
-
-        renderCard();
+      var data = loadData();
+      var sameCards = data.cards.filter(function (c) { return c.category === cat; });
+      var seq = sameCards.length + 1;
+      var total = STAMP_COUNT[cat];
+      var stamps = [];
+  
+      for (var i = 0; i < total; i++) {
+        stamps.push({ checked: false, date: null });
+      }
+  
+      data.cards.push({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        category: cat,
+        seq: seq,
+        stamps: stamps,
+        completed: false,
+        createdAt: new Date().toISOString(),
+        completedAt: null
+      });
+  
+      saveData(data);
+      currentCat = cat;
+  
+      mainView.querySelectorAll('.tab').forEach(function (t) {
+        t.classList.toggle('active', t.dataset.cat === cat);
+      });
+  
+      renderCard();
     }
-
-    // ─── 관리 리스트 (등 + 얼굴 통합) ───
+  
+    // ─── 관리 리스트 ───
     function renderManageList() {
-        var data = loadData();
-        var cards = data.cards.slice().sort(function (a, b) {
-            return new Date(b.createdAt) - new Date(a.createdAt);
+      var data = loadData();
+      var cards = data.cards.slice().sort(function (a, b) {
+        return new Date(b.createdAt) - new Date(a.createdAt);
+      });
+  
+      if (!cards.length) {
+        manageList.innerHTML =
+          '<div class="empty-state">' +
+            '<div class="icon">📋</div>' +
+            '<p>카드 이력이 없습니다.</p>' +
+          '</div>';
+        return;
+      }
+  
+      manageList.innerHTML = cards.map(function (c) {
+        var checked = c.stamps.filter(function (s) { return s.checked; }).length;
+        var total = STAMP_COUNT[c.category];
+        var status = c.completed ? '완료' : '진행 중 (' + checked + '/' + total + ')';
+        var dateStr = c.completed && c.completedAt
+          ? '완료: ' + fmtDateFull(c.completedAt)
+          : '생성: ' + fmtDateFull(c.createdAt);
+        var badgeClass = c.category === 'back' ? 'back' : 'face';
+  
+        return (
+          '<div class="manage-item">' +
+            '<div class="manage-item-info">' +
+              '<h3>' + CAT_LABEL[c.category] + ' ' + c.seq + '회차</h3>' +
+              '<p>' + status + ' · ' + dateStr + '</p>' +
+            '</div>' +
+            '<span class="manage-item-badge ' + badgeClass + '">' +
+              (c.completed ? '완료' : '진행') +
+            '</span>' +
+            '<button class="manage-item-delete" data-id="' + c.id + '">삭제</button>' +
+          '</div>'
+        );
+      }).join('');
+  
+      manageList.querySelectorAll('.manage-item-delete').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          showModal('이 카드를 삭제하시겠습니까?', function () {
+            var d = loadData();
+            var deletedCard = d.cards.find(function (c) { return c.id === btn.dataset.id; });
+            var deletedCat = deletedCard ? deletedCard.category : null;
+  
+            d.cards = d.cards.filter(function (c) { return c.id !== btn.dataset.id; });
+  
+            if (deletedCat) {
+              var seq = 1;
+              d.cards
+                .filter(function (c) { return c.category === deletedCat; })
+                .sort(function (a, b) { return new Date(a.createdAt) - new Date(b.createdAt); })
+                .forEach(function (c) { c.seq = seq++; });
+            }
+  
+            saveData(d);
+            renderManageList();
+          });
         });
-
-        if (!cards.length) {
-            manageList.innerHTML =
-                '<div class="empty-state">' +
-                '<div class="icon">📋</div>' +
-                '<p>카드 이력이 없습니다.</p>' +
-                '</div>';
-            return;
-        }
-
-        manageList.innerHTML = cards.map(function (c) {
-            var checked = c.stamps.filter(function (s) { return s.checked; }).length;
-            var total = STAMP_COUNT[c.category];
-            var status = c.completed ? '완료' : '진행 중 (' + checked + '/' + total + ')';
-            var dateStr = c.completed && c.completedAt
-                ? '완료: ' + fmtDateFull(c.completedAt)
-                : '생성: ' + fmtDateFull(c.createdAt);
-            var badgeClass = c.category === 'back' ? 'back' : 'face';
-
-            return (
-                '<div class="manage-item">' +
-                '<div class="manage-item-info">' +
-                '<h3>' + CAT_LABEL[c.category] + ' ' + c.seq + '회차</h3>' +
-                '<p>' + status + ' · ' + dateStr + '</p>' +
-                '</div>' +
-                '<span class="manage-item-badge ' + badgeClass + '">' +
-                (c.completed ? '완료' : '진행') +
-                '</span>' +
-                '<button class="manage-item-delete" data-id="' + c.id + '">삭제</button>' +
-                '</div>'
-            );
-        }).join('');
-
-        manageList.querySelectorAll('.manage-item-delete').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                showModal('이 카드를 삭제하시겠습니까?', function () {
-                    var d = loadData();
-                    var deletedCard = d.cards.find(function (c) { return c.id === btn.dataset.id; });
-                    var deletedCat = deletedCard ? deletedCard.category : null;
-
-                    d.cards = d.cards.filter(function (c) { return c.id !== btn.dataset.id; });
-
-                    // 해당 카테고리 seq 재정렬
-                    if (deletedCat) {
-                        var seq = 1;
-                        d.cards
-                            .filter(function (c) { return c.category === deletedCat; })
-                            .sort(function (a, b) { return new Date(a.createdAt) - new Date(b.createdAt); })
-                            .forEach(function (c) { c.seq = seq++; });
-                    }
-
-                    saveData(d);
-                    renderManageList();
-                });
-            });
-        });
+      });
     }
-
+  
     // ─── 모달 ───
     function showModal(msg, onConfirm) {
-        modalMsg.textContent = msg;
-        modal.classList.remove('hidden');
-        modalCallback = onConfirm;
+      modalMsg.textContent = msg;
+      modal.classList.remove('hidden');
+      modalCallback = onConfirm;
     }
-
+  
     modalCancel.addEventListener('click', function () {
-        modal.classList.add('hidden');
-        modalCallback = null;
+      modal.classList.add('hidden');
+      modalCallback = null;
     });
-
+  
     modalConfirm.addEventListener('click', function () {
-        modal.classList.add('hidden');
-        if (modalCallback) modalCallback();
-        modalCallback = null;
+      modal.classList.add('hidden');
+      if (modalCallback) modalCallback();
+      modalCallback = null;
     });
-
+  
     modal.addEventListener('click', function (e) {
-        if (e.target === modal) {
-            modal.classList.add('hidden');
-            modalCallback = null;
-        }
+      if (e.target === modal) {
+        modal.classList.add('hidden');
+        modalCallback = null;
+      }
     });
-
+  
     // ─── 이벤트 ───
     initTabs(mainView, function (cat) {
-        currentCat = cat;
-        renderCard();
+      currentCat = cat;
+      renderCard();
     });
-
+  
     createBtn.addEventListener('click', function () {
-        var existing = getActiveCard(currentCat);
-        if (existing) {
-            showModal(
-                '이미 진행 중인 ' + CAT_LABEL[currentCat] + ' 카드가 있습니다.\n그래도 새로 생성하시겠습니까?',
-                function () { createCard(currentCat); }
-            );
-            return;
-        }
-        createCard(currentCat);
+      var existing = getActiveCard(currentCat);
+      if (existing) {
+        showModal(
+          '이미 진행 중인 ' + CAT_LABEL[currentCat] + ' 카드가 있습니다.\n그래도 새로 생성하시겠습니까?',
+          function () { createCard(currentCat); }
+        );
+        return;
+      }
+      createCard(currentCat);
     });
-
+  
     manageBtn.addEventListener('click', function () { showView('manage'); });
     backBtn.addEventListener('click', function () { showView('main'); renderCard(); });
-
-    // ─── 초기 렌더링 ───
+  
+    // ─── 초기화 ───
+    initDefaultData();
     renderCard();
-
+  
     // ─── 서비스워커 ───
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('sw.js').catch(function () { });
+      navigator.serviceWorker.register('sw.js').catch(function () {});
     }
-
-})();
+  
+  })();
+  
