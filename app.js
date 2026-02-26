@@ -10,7 +10,6 @@
   
     // ─── 설정 ───
     var STAMP_COUNT = { back: 12, face: 10 };
-    var STAMP_ROWS = { back: [5, 5, 2], face: [5, 5] };
     var CAT_LABEL = { back: '등', face: '얼굴' };
   
     // ─── 데이터 ───
@@ -34,7 +33,7 @@
       var faceStamps = [];
       for (var i = 0; i < 10; i++) {
         if (i === 0) {
-          faceStamps.push({ checked: true, date: '2025-02-20T00:00:00.000Z' });
+          faceStamps.push({ checked: true, date: '2026-02-20T00:00:00.000Z' });
         } else {
           faceStamps.push({ checked: false, date: null });
         }
@@ -46,7 +45,7 @@
         seq: 1,
         stamps: faceStamps,
         completed: false,
-        createdAt: '2025-02-20T00:00:00.000Z',
+        createdAt: '2026-02-20T00:00:00.000Z',
         completedAt: null
       });
   
@@ -63,13 +62,11 @@
     var manageList = document.getElementById('manageList');
     var createBtn = document.getElementById('createBtn');
   
-    // 기본 모달
     var modal = document.getElementById('modal');
     var modalMsg = document.getElementById('modalMsg');
     var modalCancel = document.getElementById('modalCancel');
     var modalConfirm = document.getElementById('modalConfirm');
   
-    // 스탬프 편집 모달
     var stampModal = document.getElementById('stampModal');
     var stampModalMsg = document.getElementById('stampModalMsg');
     var stampDatePicker = document.getElementById('stampDatePicker');
@@ -81,7 +78,6 @@
     var currentCat = 'back';
     var modalCallback = null;
   
-    // 스탬프 편집 상태
     var editingCardId = null;
     var editingStampIdx = null;
     var isDatePickerMode = false;
@@ -135,7 +131,7 @@
       return d.getFullYear() + '-' + month + '-' + day;
     }
   
-    // ─── 카드 렌더링 ───
+    // ─── 카드 렌더링 (grid 방식) ───
     function renderCard() {
       var card = getActiveCard(currentCat);
   
@@ -149,28 +145,20 @@
       }
   
       var total = STAMP_COUNT[currentCat];
-      var rows = STAMP_ROWS[currentCat];
       var checked = card.stamps.filter(function (s) { return s.checked; }).length;
       var pct = Math.round((checked / total) * 100);
   
-      var stampIdx = 0;
-      var rowsHTML = '';
-  
-      rows.forEach(function (count) {
-        var stampsHTML = '';
-        for (var i = 0; i < count; i++) {
-          var s = card.stamps[stampIdx];
-          var checkedClass = s.checked ? 'checked' : '';
-          var dateStr = s.checked ? fmtDate(s.date) : '';
-          stampsHTML +=
-            '<div class="stamp ' + checkedClass + '" data-idx="' + stampIdx + '">' +
-              '<span class="stamp-num">' + (stampIdx + 1) + '</span>' +
-              '<span class="stamp-date">' + dateStr + '</span>' +
-            '</div>';
-          stampIdx++;
-        }
-        rowsHTML += '<div class="stamp-row">' + stampsHTML + '</div>';
-      });
+      var stampsHTML = '';
+      for (var i = 0; i < total; i++) {
+        var s = card.stamps[i];
+        var checkedClass = s.checked ? 'checked' : '';
+        var dateStr = s.checked ? fmtDate(s.date) : '';
+        stampsHTML +=
+          '<div class="stamp ' + checkedClass + '" data-idx="' + i + '">' +
+            '<span class="stamp-num">' + (i + 1) + '</span>' +
+            '<span class="stamp-date">' + dateStr + '</span>' +
+          '</div>';
+      }
   
       cardArea.innerHTML =
         '<div class="stamp-card" data-cat="' + currentCat + '" data-id="' + card.id + '">' +
@@ -181,7 +169,7 @@
           '<div class="stamp-card-progress">' +
             '<div class="stamp-card-progress-fill" style="width:' + pct + '%"></div>' +
           '</div>' +
-          rowsHTML +
+          '<div class="stamp-grid">' + stampsHTML + '</div>' +
         '</div>';
   
       cardArea.querySelectorAll('.stamp').forEach(function (el) {
@@ -200,16 +188,13 @@
       var stamp = card.stamps[idx];
   
       if (stamp.checked) {
-        // 이미 체크된 경우 → 스탬프 편집 모달
         showStampModal(cardId, idx, stamp.date);
       } else {
-        // 새로 체크
         stamp.checked = true;
         stamp.date = new Date().toISOString();
         saveData(data);
         renderCard();
   
-        // 모두 체크 완료 확인
         var allChecked = card.stamps.every(function (s) { return s.checked; });
         if (allChecked) {
           setTimeout(function () {
@@ -245,7 +230,6 @@
       stampModal.classList.remove('hidden');
     }
   
-    // 삭제 버튼
     stampModalDelete.addEventListener('click', function () {
       var data = loadData();
       var card = data.cards.find(function (c) { return c.id === editingCardId; });
@@ -258,16 +242,13 @@
       closeStampModal();
     });
   
-    // 수정 버튼
     stampModalEdit.addEventListener('click', function () {
       if (!isDatePickerMode) {
-        // 첫 클릭: 날짜 선택기 표시
         isDatePickerMode = true;
         stampDatePicker.classList.remove('hidden');
         stampModalEdit.textContent = '저장';
         stampModalMsg.textContent = '날짜를 선택해주세요';
       } else {
-        // 두번째 클릭: 날짜 저장
         var newDate = stampDateInput.value;
         if (!newDate) return;
   
@@ -282,12 +263,10 @@
       }
     });
   
-    // 취소 버튼
     stampModalCancel.addEventListener('click', function () {
       closeStampModal();
     });
   
-    // 배경 클릭으로 닫기
     stampModal.addEventListener('click', function (e) {
       if (e.target === stampModal) {
         closeStampModal();
