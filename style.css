@@ -1,0 +1,455 @@
+:root {
+    --primary: #4A90D9;
+    --primary-dark: #357ABD;
+    --bg: #F5F5F5;
+    --card-bg: #FFFFFF;
+    --text: #333333;
+    --text-light: #888888;
+    --stamp-empty: #E0E0E0;
+    --stamp-back: #4A90D9;
+    --stamp-face: #E87CA0;
+    --danger: #E85D5D;
+    --shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html {
+    height: 100%;
+}
+
+body {
+    font-family: -apple-system, 'Pretendard', 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100%;
+    overflow-x: hidden;
+}
+
+/* ── 모바일 앱 컨테이너 ── */
+#app {
+    max-width: 430px;
+    margin: 0 auto;
+    min-height: 100%;
+    background: var(--bg);
+    position: relative;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.08);
+}
+
+/* ── 헤더 ── */
+#header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: var(--primary);
+    color: #fff;
+}
+
+#header h1 {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.header-btn {
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 6px 12px;
+    border-radius: 8px;
+    transition: background .2s;
+}
+
+.header-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.header-btn.hidden {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* ── 탭 ── */
+.tab-bar {
+    display: flex;
+    background: var(--card-bg);
+    border-bottom: 1px solid #eee;
+    position: sticky;
+    top: 56px;
+    z-index: 90;
+}
+
+.tab {
+    flex: 1;
+    padding: 14px 0;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-light);
+    cursor: pointer;
+    transition: all .2s;
+}
+
+.tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+}
+
+.tab[data-cat="face"].active {
+    color: var(--stamp-face);
+    border-bottom-color: var(--stamp-face);
+}
+
+/* ── 뷰 ── */
+.view {
+    display: none;
+    padding-bottom: 100px;
+}
+
+.view.active {
+    display: block;
+}
+
+/* ── 카드 영역 ── */
+#cardArea,
+#manageList {
+    padding: 20px 16px;
+}
+
+/* ── 스탬프 카드 ── */
+.stamp-card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 24px 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+}
+
+.stamp-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.stamp-card-title {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.stamp-card-count {
+    font-size: 13px;
+    color: var(--text-light);
+    font-weight: 500;
+}
+
+.stamp-card-progress {
+    height: 4px;
+    background: var(--stamp-empty);
+    border-radius: 2px;
+    margin-bottom: 20px;
+    overflow: hidden;
+}
+
+.stamp-card-progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width .4s ease;
+}
+
+.stamp-card[data-cat="back"] .stamp-card-progress-fill {
+    background: var(--stamp-back);
+}
+
+.stamp-card[data-cat="face"] .stamp-card-progress-fill {
+    background: var(--stamp-face);
+}
+
+/* ── 스탬프 행 ── */
+.stamp-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+    justify-content: flex-start;
+    padding-left: 4px;
+}
+
+.stamp-row:last-child {
+    margin-bottom: 0;
+}
+
+/* ── 개별 스탬프 ── */
+.stamp {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 2.5px dashed var(--stamp-empty);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all .25s ease;
+    position: relative;
+    flex-shrink: 0;
+}
+
+.stamp:hover {
+    transform: scale(1.08);
+}
+
+.stamp:active {
+    transform: scale(0.95);
+}
+
+.stamp.checked {
+    border-style: solid;
+    background: var(--stamp-back);
+    border-color: var(--stamp-back);
+    animation: stampPop .35s ease;
+}
+
+.stamp-card[data-cat="face"] .stamp.checked {
+    background: var(--stamp-face);
+    border-color: var(--stamp-face);
+}
+
+.stamp .stamp-num {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-light);
+}
+
+.stamp.checked .stamp-num {
+    display: none;
+}
+
+.stamp .stamp-date {
+    display: none;
+    font-size: 9px;
+    font-weight: 700;
+    color: #fff;
+    text-align: center;
+    line-height: 1.1;
+}
+
+.stamp.checked .stamp-date {
+    display: block;
+}
+
+@keyframes stampPop {
+    0% {
+        transform: scale(0.5);
+        opacity: 0.5;
+    }
+
+    60% {
+        transform: scale(1.15);
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+/* ── 빈 상태 ── */
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-light);
+}
+
+.empty-state .icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+}
+
+.empty-state p {
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* ── FAB 버튼 ── */
+.fab {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 50px;
+    padding: 14px 32px;
+    font-size: 15px;
+    font-weight: 700;
+    box-shadow: 0 4px 16px rgba(74, 144, 217, 0.35);
+    cursor: pointer;
+    transition: all .2s;
+    z-index: 80;
+}
+
+.fab:hover {
+    background: var(--primary-dark);
+    transform: translateX(-50%) translateY(-2px);
+}
+
+.fab:active {
+    transform: translateX(-50%) scale(0.96);
+}
+
+/* ── 모달 ── */
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    animation: fadeIn .2s ease;
+}
+
+.modal.hidden {
+    display: none;
+}
+
+.modal-content {
+    background: #fff;
+    border-radius: 20px;
+    padding: 32px 24px 24px;
+    max-width: 320px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+}
+
+.modal-content p {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+    margin-bottom: 24px;
+    white-space: pre-line;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.modal-btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: 12px;
+    border: none;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .2s;
+}
+
+.modal-btn.cancel {
+    background: #F0F0F0;
+    color: var(--text);
+}
+
+.modal-btn.cancel:hover {
+    background: #E0E0E0;
+}
+
+.modal-btn.confirm {
+    background: var(--primary);
+    color: #fff;
+}
+
+.modal-btn.confirm:hover {
+    background: var(--primary-dark);
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+/* ── 관리 리스트 ── */
+.manage-item {
+    background: var(--card-bg);
+    border-radius: 14px;
+    padding: 16px 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.manage-item-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.manage-item-info h3 {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.manage-item-info p {
+    font-size: 12px;
+    color: var(--text-light);
+}
+
+.manage-item-badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+    margin-left: 10px;
+}
+
+.manage-item-badge.back {
+    background: var(--stamp-back);
+}
+
+.manage-item-badge.face {
+    background: var(--stamp-face);
+}
+
+.manage-item-delete {
+    background: none;
+    border: none;
+    color: var(--danger);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 6px;
+    margin-left: 10px;
+    flex-shrink: 0;
+}
+
+/* ── 데스크톱에서도 모바일처럼 보이게 ── */
+@media (min-width: 431px) {
+    body {
+        background: #E8E8E8;
+    }
+}

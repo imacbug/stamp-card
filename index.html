@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#4A90D9">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <title>스탬프 카드</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- 헤더 -->
+    <header id="header">
+      <button id="backBtn" class="header-btn hidden">&larr;</button>
+      <h1 id="headerTitle">스탬프 카드</h1>
+      <button id="manageBtn" class="header-btn">관리</button>
+    </header>
+
+    <!-- 메인 뷰 -->
+    <main id="mainView" class="view active">
+      <div class="tab-bar">
+        <button class="tab active" data-cat="back">등</button>
+        <button class="tab" data-cat="face">얼굴</button>
+      </div>
+      <div id="cardArea"></div>
+      <button id="createBtn" class="fab">+ 새 카드 생성</button>
+    </main>
+
+    <!-- 관리 뷰 (탭 없음, 통합 리스트) -->
+    <main id="manageView" class="view">
+      <div id="manageList"></div>
+    </main>
+
+    <!-- 모달 -->
+    <div id="modal" class="modal hidden">
+      <div class="modal-content">
+        <p id="modalMsg"></p>
+        <div class="modal-actions">
+          <button id="modalCancel" class="modal-btn cancel">취소</button>
+          <button id="modalConfirm" class="modal-btn confirm">확인</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
