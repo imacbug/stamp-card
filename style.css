@@ -143,6 +143,7 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     margin-bottom: 8px;
     padding: 0 8px;
 }
@@ -150,12 +151,63 @@ body {
 .stamp-card-title {
     font-size: 16px;
     font-weight: 700;
+    flex: 1;
+    min-width: 0;
 }
 
 .stamp-card-count {
     font-size: 13px;
     color: var(--text-light);
     font-weight: 500;
+}
+
+.stamp-card-badge {
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--text-light);
+    padding: 3px 10px;
+    border-radius: 20px;
+}
+
+.stamp-card[data-cat="back"].completed .stamp-card-badge {
+    background: var(--stamp-back);
+}
+
+.stamp-card[data-cat="face"].completed .stamp-card-badge {
+    background: var(--stamp-face);
+}
+
+.stamp-card.completed {
+    opacity: 0.92;
+}
+
+.stamp-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.stamp-card-delete {
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--danger);
+    border: none;
+    padding: 3px 10px;
+    border-radius: 20px;
+    cursor: pointer;
+    line-height: 1.5;
+    transition: background .2s;
+}
+
+.stamp-card-delete:hover {
+    background: #D04A4A;
+}
+
+.modal-btn.hidden {
+    display: none;
 }
 
 .stamp-card-progress {

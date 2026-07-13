@@ -1,4 +1,4 @@
-var CACHE_NAME = 'stamp-card-v1';
+var CACHE_NAME = 'stamp-card-v3';
 var ASSETS = [
   './',
   './index.html',
