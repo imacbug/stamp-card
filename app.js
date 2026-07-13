@@ -26,29 +26,61 @@
     }
   
     // ─── 초기 데이터 세팅 (최초 1회만) ───
+    function buildInitStamps(total, checkedDates) {
+      var stamps = [];
+      for (var i = 0; i < total; i++) {
+        var date = checkedDates[i];
+        stamps.push(date ? { checked: true, date: date } : { checked: false, date: null });
+      }
+      return stamps;
+    }
+
     function initDefaultData() {
       var data = loadData();
       if (data.cards.length > 0) return;
-  
-      var faceStamps = [];
-      for (var i = 0; i < 10; i++) {
-        if (i === 0) {
-          faceStamps.push({ checked: true, date: '2026-02-20T00:00:00.000Z' });
-        } else {
-          faceStamps.push({ checked: false, date: null });
-        }
-      }
-  
+
+      var backDates = [
+        '2026-03-02T00:00:00.000Z',
+        '2026-03-20T00:00:00.000Z',
+        '2026-04-10T00:00:00.000Z',
+        '2026-04-30T00:00:00.000Z',
+        '2026-05-14T00:00:00.000Z',
+        '2026-06-01T00:00:00.000Z',
+        '2026-06-15T00:00:00.000Z',
+        '2026-07-06T00:00:00.000Z'
+      ];
+
+      var faceDates = [
+        '2026-02-20T00:00:00.000Z',
+        '2026-03-13T00:00:00.000Z',
+        '2026-04-02T00:00:00.000Z',
+        '2026-04-20T00:00:00.000Z',
+        '2026-05-08T00:00:00.000Z',
+        '2026-05-25T00:00:00.000Z',
+        '2026-06-08T00:00:00.000Z',
+        '2026-06-29T00:00:00.000Z'
+      ];
+
+      data.cards.push({
+        id: 'init_back_1',
+        category: 'back',
+        seq: 1,
+        stamps: buildInitStamps(STAMP_COUNT.back, backDates),
+        completed: false,
+        createdAt: backDates[0],
+        completedAt: null
+      });
+
       data.cards.push({
         id: 'init_face_1',
         category: 'face',
         seq: 1,
-        stamps: faceStamps,
+        stamps: buildInitStamps(STAMP_COUNT.face, faceDates),
         completed: false,
-        createdAt: '2026-02-20T00:00:00.000Z',
+        createdAt: faceDates[0],
         completedAt: null
       });
-  
+
       saveData(data);
     }
   
